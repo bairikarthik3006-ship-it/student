@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Student profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "course": { "type": "string" },
+        "semester": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "admin"] }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Study material metadata",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "semester": { "type": "string" },
+        "filePath": { "type": "string" },
+        "type": { "type": "string", "enum": ["Notes", "Question Paper", "Summary"] },
+        "downloads": { "type": "number" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "starCount": { "type": "number" },
+        "analysis": {
+          "type": "object",
+          "properties": {
+            "importantQuestions": { "type": "array", "items": { "type": "string" } },
+            "topics": { "type": "array", "items": { "type": "string" } },
+            "summary": { "type": "string" }
+          }
+        }
+      },
+      "required": ["title", "subject", "semester", "type", "authorUid"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "User activity log",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "downloads": { "type": "array", "items": { "type": "string" } },
+        "starred": { "type": "array", "items": { "type": "string" } },
+        "recent": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/materials/{materialId}": {
+      "schema": "Material",
+      "description": "Study materials metadata"
+    },
+    "/activities/{userId}": {
+      "schema": "Activity",
+      "description": "User-specific activity tracking"
+    }
+  }
+}

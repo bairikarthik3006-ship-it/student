@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - course: string (optional)
+    //   - semester: string (optional)
+    //   - role: string (required, 'student' or 'admin')
+    //
+    // Collection: materials
+    // Document ID: {materialId}
+    // Fields:
+    //   - title: string (required)
+    //   - subject: string (required)
+    //   - semester: string (required)
+    //   - filePath: string (required)
+    //   - type: string (required, 'Notes', 'Question Paper', 'Summary')
+    //   - downloads: number (required)
+    //   - authorUid: string (required)
+    //   - authorName: string (required)
+    //   - createdAt: timestamp (required)
+    //   - starCount: number (required)
+    //   - analysis: map (optional)
+    //
+    // Collection: activities
+    // Document ID: {userId}
+    // Fields:
+    //   - userId: string (required)
+    //   - downloads: list (required)
+    //   - starred: list (required)
+    //   - recent: list (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "bairikarthik3006@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.role in ['student', 'admin'];
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['title', 'subject', 'semester', 'type', 'authorUid']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.subject is string && data.subject.size() > 0 &&
+             data.type in ['Notes', 'Question Paper', 'Summary'] &&
+             data.authorUid is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'student' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /materials/{materialId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidMaterial(request.resource.data) && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        (resource.data.authorUid == request.auth.uid && isValidMaterial(request.resource.data)) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloads', 'starCount']))
+      );
+      allow delete: if isAuthenticated() && (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /activities/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

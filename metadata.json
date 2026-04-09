@@ -1,0 +1,9 @@
+{
+  "name": "Student Exam Preparation & Academic Resources",
+  "description": "A full-stack platform for students to access, upload, and analyze study materials with AI-powered insights.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}
